@@ -1,0 +1,37 @@
+name: Clearance
+
+# Before deploying, ask Clearance whether the Jira release this build ships in is clear:
+# its open work, incidents, Confluence freezes and decisions, and sign-offs.
+# Secrets: CLEARANCE_URL (the deploy gate) and CLEARANCE_TOKEN (Jira → Settings → Apps → Clearance).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  clearance:
+    runs-on: ubuntu-latest
+    env:
+      HAS_TOKEN: ${{ secrets.CLEARANCE_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Waiting for a Clearance token
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::Add the CLEARANCE_TOKEN secret (Jira → Settings → Apps → Clearance → CI tokens) to turn on the deploy gate."
+
+      - name: Ask Clearance
+        if: env.HAS_TOKEN == 'true'
+        uses: ./.github/actions/clearance
+        with:
+          url: ${{ secrets.CLEARANCE_URL }}
+          token: ${{ secrets.CLEARANCE_TOKEN }}
+          project: IBUY
+          version: 1.2 Price alerts
+          check: true
